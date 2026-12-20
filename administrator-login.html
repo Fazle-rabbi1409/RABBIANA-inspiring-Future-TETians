@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RABBIANA Administrator Login</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px;background:#f2f6fb;color:#17263b;font:16px/1.5 Arial,sans-serif;min-height:100vh;display:grid;place-items:center}main{width:min(100%,460px);background:#fff;border-radius:16px;padding:26px;box-shadow:0 8px 28px #17365b18}h1{color:#102b50;margin:0 0 6px;font-size:26px}p{color:#617187}label{display:block;font-weight:700;margin:16px 0 6px}input{width:100%;padding:13px;border:1px solid #cbd6e2;border-radius:8px;font-size:16px}button{width:100%;padding:13px;margin-top:20px;border:0;border-radius:8px;background:#176bb0;color:white;font-weight:700;font-size:16px;cursor:pointer}button:disabled{opacity:.6}#status{display:none;margin-top:16px;padding:12px;border-radius:8px;white-space:pre-wrap}.ok{display:block!important;background:#eaf8ef;color:#17643b}.bad{display:block!important;background:#fff0f0;color:#a12b2b}a{color:#176bb0}
+</style></head><body><main><h1>Administrator Login</h1><p>RABBIANA – Inspiring Future TETians</p>
+<form id="login"><label for="email">Administrator email</label><input id="email" type="email" value="rabbiana189@gmail.com" readonly><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="submit">Sign in and verify administrator access</button></form>
+<div id="status" role="status"></div><p><a href="./">Return to RABBIANA homepage</a></p></main>
+<script type="module">
+import{createClient}from'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
+const sb=createClient('https://vxodqxdjfweqibapvied.supabase.co','sb_publishable_sWf5FTAkc7YqM4BcJj8EWg_6m0cABXL');
+const form=document.querySelector('#login'),status=document.querySelector('#status'),button=document.querySelector('#submit');
+form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;button.textContent='Checking login…';status.className='';status.style.display='none';
+const{data,error}=await sb.auth.signInWithPassword({email:'rabbiana189@gmail.com',password:document.querySelector('#password').value});
+if(error){status.className='bad';status.textContent='Login failed: '+error.message;button.disabled=false;button.textContent='Sign in and verify administrator access';return;}
+const{data:profile,error:profileError}=await sb.from('profiles').select('full_name,role,school_verified').eq('id',data.user.id).single();
+if(profileError||!profile||profile.role!=='admin'||profile.school_verified!==true){status.className='bad';status.textContent='Password accepted, but administrator permissions could not be verified. Please contact portal setup support.';await sb.auth.signOut();button.disabled=false;button.textContent='Sign in and verify administrator access';return;}
+status.className='ok';status.textContent='Administrator login successful. Role verified: admin. Your account is authenticated. The full Admin Dashboard is still under development.';button.textContent='Login verified';});
+</script></body></html>
