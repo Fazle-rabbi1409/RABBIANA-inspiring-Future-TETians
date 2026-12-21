@@ -19,8 +19,8 @@ const{data:p,error}=await sb.from('profiles').select('role,school_verified').eq(
 const{data:s,error:se}=await sb.from('student_directory').select('active,approval_status').eq('user_id',session.user.id).single();
 if(error||se||p?.role!=='student'||p.school_verified!==true||!s?.active||s.approval_status!=='approved'){await sb.auth.signOut();location.replace('student-login.html');throw new Error('Approved student access required')}
 document.documentElement.dataset.studentAuthorized='true';
-</script>
-<script>
+
+
 if(document.documentElement.dataset.studentAuthorized!=='true'){document.body.innerHTML='<main style="padding:2rem;font-family:Arial">Checking approved student access…</main>';}
 const data=[
 ["Very few cities in India are as large as Mumbai.",["Mumbai is larger than many other cities in India.","Mumbai is larger than most other cities in India.","Mumbai is the largest city in India.","Mumbai is as large as most other cities in India."],1,"‘Very few’ in the positive degree changes to comparative using ‘than most other’."],
