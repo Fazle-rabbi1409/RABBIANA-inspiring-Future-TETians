@@ -10,7 +10,18 @@
 <section class="card"><b>Question navigator</b><div class="muted">Green = answered · Blue outline = current question</div><div id="nav"></div><div class="controls"><button class="green" id="submit">Submit Examination</button></div><p class="muted">You may change answers before submission. Submission is final.</p></section>
 <section class="card" id="result"><h2 style="text-align:center">Your Examination Result</h2><div class="score" id="score"></div><p style="text-align:center" id="summary"></p><div id="review"></div><div class="controls"><button class="blue" onclick="location.reload()">Retake Test</button><button class="gray" onclick="window.print()">Print Result</button></div></section>
 </main>
+<script type="module">
+import{createClient}from'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
+const sb=createClient('https://vxodqxdjfweqibapvied.supabase.co','sb_publishable_sWf5FTAkc7YqM4BcJj8EWg_6m0cABXL');
+const{data:{session}}=await sb.auth.getSession();
+if(!session){location.replace('student-login.html');throw new Error('Student sign-in required')}
+const{data:p,error}=await sb.from('profiles').select('role,school_verified').eq('id',session.user.id).single();
+const{data:s,error:se}=await sb.from('student_directory').select('active,approval_status').eq('user_id',session.user.id).single();
+if(error||se||p?.role!=='student'||p.school_verified!==true||!s?.active||s.approval_status!=='approved'){await sb.auth.signOut();location.replace('student-login.html');throw new Error('Approved student access required')}
+document.documentElement.dataset.studentAuthorized='true';
+</script>
 <script>
+if(document.documentElement.dataset.studentAuthorized!=='true'){document.body.innerHTML='<main style="padding:2rem;font-family:Arial">Checking approved student access…</main>';}
 const data=[
 ["Very few cities in India are as large as Mumbai.",["Mumbai is larger than many other cities in India.","Mumbai is larger than most other cities in India.","Mumbai is the largest city in India.","Mumbai is as large as most other cities in India."],1,"‘Very few’ in the positive degree changes to comparative using ‘than most other’."],
 ["Very few metals are as useful as iron.",["Iron is more useful than many other metals.","Iron is the most useful metal.","Iron is more useful than most other metals.","Most other metals are more useful than iron."],2,"Use ‘more useful than most other metals’."],
@@ -43,7 +54,7 @@ function draw(){
  const n=chosen.filter(x=>x!==null).length;el("count").textContent="Answered: "+n+" / 20";el("fill").style.width=(n/20*100)+"%";
  el("nav").innerHTML=data.map((_,i)=>'<button class="num '+(chosen[i]!==null?"done ":"")+(i===index?"current":"")+'" onclick="jump('+i+')" '+(finished?"disabled":"")+'>'+(i+1)+'</button>').join("");
 }
-function jump(i){if(!finished){index=i;draw()}}
+function jump(i){if(!finished){index=i;draw()}}\nwindow.jump=jump;
 el("prev").onclick=()=>{index--;draw()};el("next").onclick=()=>{index++;draw()};
 function finish(auto){
  if(finished)return;const blank=chosen.filter(x=>x===null).length;
