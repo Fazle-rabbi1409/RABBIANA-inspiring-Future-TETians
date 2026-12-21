@@ -9,10 +9,16 @@
 import{createClient}from'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
 const sb=createClient('https://vxodqxdjfweqibapvied.supabase.co','sb_publishable_sWf5FTAkc7YqM4BcJj8EWg_6m0cABXL');
 const form=document.querySelector('#login'),status=document.querySelector('#status'),button=document.querySelector('#submit');
-form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;button.textContent='Checking login…';status.className='';status.style.display='none';
-const{data,error}=await sb.auth.signInWithPassword({email:'rabbiana189@gmail.com',password:document.querySelector('#password').value});
-if(error){status.className='bad';status.textContent='Login failed: '+error.message;button.disabled=false;button.textContent='Sign in and verify administrator access';return;}
-const{data:profile,error:profileError}=await sb.from('profiles').select('full_name,role,school_verified').eq('id',data.user.id).single();
-if(profileError||!profile||profile.role!=='admin'||profile.school_verified!==true){status.className='bad';status.textContent='Password accepted, but administrator permissions could not be verified. Please contact portal setup support.';await sb.auth.signOut();button.disabled=false;button.textContent='Sign in and verify administrator access';return;}
-status.className='ok';status.textContent='Administrator login successful. Role verified: admin. Your account is authenticated. The full Admin Dashboard is still under development.';button.textContent='Login verified';});
+function show(message,ok=false){status.className=ok?'ok':'bad';status.textContent=message;status.style.display='block'}
+async function verifyExistingSession(){const{data:{session}}=await sb.auth.getSession();if(!session)return;const{data:p,error}=await sb.from('profiles').select('role,school_verified').eq('id',session.user.id).single();if(!error&&p?.role==='admin'&&p.school_verified===true)location.replace('admin-dashboard.html')}
+verifyExistingSession().catch(()=>{});
+form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;button.textContent='Checking login…';status.style.display='none';
+try{
+ const{data,error}=await sb.auth.signInWithPassword({email:'rabbiana189@gmail.com',password:document.querySelector('#password').value});
+ if(error)throw new Error(error.message);
+ const{data:profile,error:profileError}=await sb.from('profiles').select('full_name,role,school_verified').eq('id',data.user.id).single();
+ if(profileError||!profile||profile.role!=='admin'||profile.school_verified!==true){await sb.auth.signOut();throw new Error('Your login was accepted, but this account does not have verified administrator permission.')}
+ show('Administrator verified. Opening your dashboard…',true);button.textContent='Opening dashboard…';location.replace('admin-dashboard.html');
+}catch(e){show('Login failed: '+(e?.message||'Please try again.'));button.disabled=false;button.textContent='Sign in and open Administrator Dashboard'}
+});
 </script></body></html>
